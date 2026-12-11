@@ -1,0 +1,122 @@
+# Eagle IOT Analyzer — configuração
+# Todos os limites ficam aqui para a engenharia ajustar sem mexer no código.
+
+fonte:
+  tipo: simulado            # simulado | api | finder
+  janela_horas: 24          # período analisado (a partir de agora)
+
+api:
+  base_url: "https://api.eaglesistemas.com.br/v1"   # AJUSTAR para a URL real
+  token_env: EAGLE_API_TOKEN                          # token lido de variável de ambiente
+  timeout_s: 60
+  pagina_tamanho: 1000
+  endpoints:
+    clientes: "/clientes"
+    veiculos: "/clientes/{cliente_id}/veiculos"
+    posicoes: "/equipamentos/{equipamento_id}/posicoes?inicio={inicio}&fim={fim}"
+  # Mapeamento campo-da-API -> campo-interno. Ajustar quando tivermos a doc da API.
+  campos_posicao:
+    gps_time: data_gps
+    server_time: data_servidor
+    lat: latitude
+    lon: longitude
+    speed: velocidade
+    ignition: ignicao
+    satellites: satelites
+    hdop: hdop
+    gsm_signal: sinal_gsm
+    ext_voltage: tensao_externa
+    battery_voltage: tensao_bateria
+    odometer: odometro
+    sensors: sensores
+
+finder:
+  url: "https://bedgphvohfglzvnkqzxg.supabase.co/functions/v1/finder-historico-posicoes"
+  chave_env: FINDER_API_KEY          # a chave fica só na variável de ambiente, nunca aqui
+  timeout_s: 60
+  frota_csv: frota.csv               # placa;cliente_id;cliente;nivel;tipo;ativo;modelo;tensao;sensores
+  fuso: "America/Sao_Paulo"          # fuso das datas que a API devolve sem fuso
+  # nomes possíveis de cada campo na resposta (o primeiro que existir é usado)
+  campos:
+    gps_time: [data_gps, datahora_gps, data_hora, datahora, data_posicao, gps_time]
+    server_time: [data_servidor, datahora_servidor, data_recebimento, recebido_em, server_time]
+    lat: [latitude, lat]
+    lon: [longitude, lon, lng]
+    speed: [velocidade, speed]
+    ignition: [ignicao, ignition]
+    satellites: [satelites, satellites]
+    hdop: [hdop]
+    gsm_signal: [sinal_gsm, gsm, gsm_signal]
+    ext_voltage: [tensao_externa, tensao, voltagem, ext_voltage]
+    battery_voltage: [tensao_bateria, bateria_interna, battery_voltage]
+    odometer: [odometro, hodometro, odometer]
+
+simulado:
+  semente: 42
+  clientes: 14
+
+# Peso de cada severidade no índice de saúde e na prioridade
+severidade_peso:
+  critico: 40
+  alto: 15
+  medio: 5
+  baixo: 1
+
+# Peso do contrato do cliente no índice de prioridade
+nivel_cliente_peso:
+  estrategico: 1.0
+  padrao: 0.7
+  basico: 0.5
+
+regras:
+  sem_posicao:
+    medio_h: 2
+    alto_h: 6
+    critico_h: 24
+  teleport:
+    velocidade_implicita_kmh: 250   # deslocamento impossível entre dois pontos
+    distancia_min_km: 3
+    alto_qtd: 3                      # saltos no período
+    critico_qtd: 10
+  buffer:
+    atraso_min: 30                   # data_servidor - data_gps acima disso = ponto de buffer
+    pct_alto: 25                     # % de pontos atrasados
+    fora_ordem_alto_qtd: 3           # pontos antigos chegando depois de pontos novos
+  perda_sinal:
+    lacuna_min: 15                   # lacuna com ignição ligada
+    alto_qtd: 4
+    critico_qtd: 10
+  velocidade:
+    limite_fisico_kmh:               # acima disso a velocidade é inválida, por tipo
+      caminhao: 140
+      carro: 200
+      moto: 180
+      empilhadeira: 40
+    divergencia_kmh: 60              # velocidade reportada x calculada entre pontos
+    divergencia_qtd_alto: 5
+    parado_ignicao_off_kmh: 15       # velocidade > isso com ignição desligada e sem deslocar
+  sensor:
+    valores_erro: [-127, 85, 4095, 65535, -55]   # códigos clássicos de falha (DS18B20, ADC)
+    minutos_sem_valor_alto: 120
+    faixa:
+      temperatura: [-40, 60]
+      combustivel: [0, 100]
+  energia:
+    sistema_12v: [11.0, 15.5]
+    sistema_24v: [22.0, 30.0]
+    bateria_interna_min_v: 3.6
+    corte_qtd_alto: 2
+  gps:
+    satelites_min: 4
+    hdop_max: 5
+    pct_ruim_medio: 20
+    pct_ruim_alto: 40
+    congelado_min: 20                # ignição ligada, odômetro subindo, posição parada
+  gsm:
+    sinal_min: 2                     # escala Teltonika 0-5
+    pct_fraco_medio: 40
+  ignicao:
+    movimento_ignicao_off_km: 5      # km rodados com ignição desligada
+    ligada_continua_h: 20            # ignição ligada sem parar e sem deslocar
+  odometro:
+    salto_km: 50                     # salto entre dois pontos acima do calculado

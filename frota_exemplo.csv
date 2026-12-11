@@ -1,0 +1,2 @@
+placa;cliente_id;cliente;nivel;tipo;ativo;modelo;tensao;sensores;imei
+ABC1D23;C001;Cliente Exemplo;estrategico;caminhao;1;FMC650;24;temp1:temperatura,temp2:temperatura;350000000000001

@@ -1,0 +1,11 @@
+# saída gerada pelo motor (regerar com run.py)
+output/
+# segredos e dados reais de clientes
+.env
+*.env
+frota.csv
+# Python
+__pycache__/
+*.pyc
+.pytest_cache/
+.venv/

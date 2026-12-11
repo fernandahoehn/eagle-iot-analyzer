@@ -1,0 +1,409 @@
+<meta name="dash-one-writer">
+<meta name="dash-form" content="dashboard">
+<style>
+.et{font-family:var(--font-anthropic-sans);color:var(--color-fg);display:flex;flex-direction:column;gap:var(--cds-gap-xl)}
+.et h1{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);margin:0}
+.et h2{font-size:var(--cds-font-size-heading);font-weight:var(--cds-font-weight-medium);margin:0 0 var(--cds-gap-xs)}
+.et-sub{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0}
+.et-take{font-size:var(--cds-font-size-body);margin:var(--cds-gap-sm) 0 0;max-width:70ch}
+.et-hint{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption);margin:0 0 var(--cds-gap-md)}
+.et-kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:var(--cds-gap-md)}
+.et-card{background:var(--color-panel);border:1px solid var(--color-border-line);border-radius:var(--cds-radius);padding:var(--cds-pad-lg);min-width:0}
+.et-kpi-l{color:var(--color-fg-muted);font-size:var(--cds-font-size-caption)}
+.et-kpi-v{font-family:var(--font-anthropic-serif);font-weight:400;font-size:var(--cds-font-size-title);font-variant-numeric:tabular-nums;margin-top:var(--cds-gap-xs)}
+.et-bad{color:var(--color-bad)}.et-warn{color:var(--color-warn)}.et-ok{color:var(--color-ok)}
+.et-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:var(--cds-gap-md)}
+.et-tw{overflow:auto;max-height:560px;border:1px solid var(--color-border-line);border-radius:var(--cds-radius)}
+.et table{border-collapse:collapse;width:100%;font-size:var(--cds-font-size-caption);font-variant-numeric:tabular-nums}
+.et th{position:sticky;top:0;background:var(--color-panel);text-align:left;font-weight:var(--cds-font-weight-medium);color:var(--color-fg-muted);padding:var(--cds-pad-sm);border-bottom:1px solid var(--color-border-line);white-space:nowrap}
+.et td{padding:var(--cds-pad-sm);border-bottom:1px solid var(--color-border-line);vertical-align:top}
+.et td.n,.et th.n{text-align:right}
+.et-rank tbody tr{cursor:pointer}
+.et-rank tbody tr:hover{background:var(--color-bg)}
+.et-rank tbody tr.sel{outline:2px solid var(--cds-chart-reference);outline-offset:-2px}
+.et-pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:var(--cds-font-size-caption);font-weight:var(--cds-font-weight-medium);white-space:nowrap;border:1px solid currentColor}
+.et-pbar{display:flex;align-items:center;gap:6px;min-width:110px}
+.et-pbar i{display:block;height:8px;border-radius:4px;background:var(--cds-chart-status-critical)}
+.et-filters{display:flex;flex-wrap:wrap;gap:var(--cds-gap-sm);margin-bottom:var(--cds-gap-md);align-items:center}
+.et-filters label{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);display:flex;flex-direction:column;gap:2px}
+.et-bars{position:relative;display:flex;flex-direction:column;gap:6px;min-height:200px}
+.et-brow{display:grid;grid-template-columns:minmax(120px,38%) 1fr auto;gap:8px;align-items:center;font-size:var(--cds-font-size-caption)}
+.et-btrack{display:flex;height:14px;background:var(--color-bg);border-radius:3px;overflow:hidden}
+.et-btrack span{display:block;height:100%}
+.et-legend{display:flex;gap:var(--cds-gap-md);font-size:var(--cds-font-size-caption);color:var(--color-fg-muted);margin-bottom:var(--cds-gap-sm)}
+.et-legend i{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:4px;vertical-align:-1px}
+.et-tip{position:absolute;pointer-events:none;background:var(--cds-surface-popover);border:1px solid var(--cds-border);box-shadow:var(--cds-shadow-popover);border-radius:var(--cds-radius);padding:6px 8px;font-size:var(--cds-font-size-caption);z-index:5;max-width:260px}
+.et-pauta{margin:0;padding-left:1.2em;display:flex;flex-direction:column;gap:6px}
+.et-mini{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:var(--cds-gap-sm);margin:var(--cds-gap-md) 0}
+.et-mini div{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.et-mini b{display:block;font-size:var(--cds-font-size-heading);color:var(--color-fg);font-variant-numeric:tabular-nums;font-weight:var(--cds-font-weight-medium)}
+.et-err{color:var(--color-bad);font-size:var(--cds-font-size-caption)}
+.et details{font-size:var(--cds-font-size-caption);color:var(--color-fg-muted)}
+.et details summary{cursor:pointer;color:var(--color-fg)}
+.et details li{margin-bottom:4px}
+</style>
+
+<div class="et">
+  <header id="topo">
+    <h1>Eagle IOT Analyzer</h1>
+    <p class="et-sub">Saúde dos rastreadores e periféricos em campo · últimas <span data-draw="janela" data-source="resumo" data-field="janela_horas" data-row="0" class="dash-skeleton">—</span> h · gerado em <span data-draw="gerado" data-source="resumo" data-field="gerado_em" data-row="0" class="dash-skeleton">—</span></p>
+    <p class="et-take" id="resumo-frase"><b data-draw="t-pct" data-source="resumo" data-field="pct_saudavel" data-row="0">—</b>% dos <b data-draw="t-ativos" data-source="resumo" data-field="ativos" data-row="0">—</b> equipamentos ativos estão saudáveis. <b data-draw="t-p1" data-source="resumo" data-field="clientes_p1" data-row="0">—</b> clientes estão em prioridade P1, com <b data-draw="t-top" data-source="clientes" data-field="cliente" data-row="0">—</b> no topo da fila.</p>
+  </header>
+
+  <section class="et-kpis" id="kpis">
+    <div class="et-card" id="kpi-ativos" data-embeddable><div class="et-kpi-l">Equipamentos ativos</div><div class="et-kpi-v dash-skeleton" data-draw="k-ativos" data-source="resumo" data-field="ativos" data-row="0">—</div></div>
+    <div class="et-card" id="kpi-saude" data-embeddable><div class="et-kpi-l">Saudáveis (sem ocorrência)</div><div class="et-kpi-v et-ok dash-skeleton" data-draw="k-pct" data-source="resumo" data-field="pct_saudavel" data-row="0">—</div></div>
+    <div class="et-card" id="kpi-criticos" data-embeddable><div class="et-kpi-l">Equipamentos em estado crítico</div><div class="et-kpi-v et-bad dash-skeleton" data-draw="k-crit" data-source="resumo" data-field="equip_criticos" data-row="0">—</div></div>
+    <div class="et-card" id="kpi-altos" data-embeddable><div class="et-kpi-l">Equipamentos em estado alto</div><div class="et-kpi-v et-warn dash-skeleton" data-draw="k-alto" data-source="resumo" data-field="equip_altos" data-row="0">—</div></div>
+    <div class="et-card" id="kpi-p1" data-embeddable><div class="et-kpi-l">Clientes em P1</div><div class="et-kpi-v dash-skeleton" data-draw="k-p1" data-source="resumo" data-field="clientes_p1" data-row="0">—</div></div>
+  </section>
+
+  <section id="prioridade" data-embeddable>
+    <h2>Quem priorizar</h2>
+    <p class="et-hint">Clientes ordenados pelo índice de prioridade (0–100): fatia da frota com caso grave, gravidade média e volume, ponderados pelo nível do contrato. Clique num cliente para ver os casos e a pauta dele.</p>
+    <div class="et-tw">
+      <table class="et-rank" data-source="clientes" data-row-key="cliente_id">
+        <thead><tr>
+          <th data-field="rank" class="n">#</th><th data-field="faixa">Faixa</th><th data-field="cliente">Cliente</th><th data-field="nivel">Nível</th>
+          <th data-field="ativos" class="n">Ativos</th><th data-field="pct_saudavel" class="n">% saudável</th><th data-field="equip_graves" class="n">Equip. graves</th>
+          <th data-field="criticos" class="n">Críticos</th><th data-field="principal_cenario">Principal problema</th><th data-field="prioridade">Prioridade</th>
+        </tr></thead>
+        <tbody data-draw="ranking"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="et-two" id="onde-atuar">
+    <div class="et-card" id="por-cenario" data-embeddable>
+      <h2>Ocorrências por cenário</h2>
+      <p class="et-hint">Quantas ocorrências de cada tipo, por severidade, em toda a base.</p>
+      <div class="et-legend"><span><i style="background:var(--color-bad)"></i>Crítico</span><span><i style="background:var(--color-warn)"></i>Alto</span><span><i style="background:var(--cds-chart-muted)"></i>Médio</span></div>
+      <div class="et-bars" data-draw="cenarios" data-source="cenarios" role="img" aria-label="Barras de ocorrências por cenário e severidade"></div>
+    </div>
+    <div class="et-card" id="por-responsavel" data-embeddable>
+      <h2>Quem resolve</h2>
+      <p class="et-hint">Engenharia remota resolve por comando ou configuração; Campo exige visita técnica; Cliente depende de ação do cliente; Plataforma é ajuste no sistema.</p>
+      <div class="et-legend"><span><i style="background:var(--color-bad)"></i>Críticas</span><span><i style="background:var(--cds-chart-muted)"></i>Demais</span></div>
+      <div class="et-bars" data-draw="responsaveis" data-source="responsaveis" role="img" aria-label="Barras de ocorrências por responsável"></div>
+    </div>
+  </section>
+
+  <section id="casos" data-embeddable>
+    <h2>Casos para atuar</h2>
+    <div class="et-filters">
+      <label>Severidade<select class="dash-select" id="f-sev" aria-label="Severidade">
+        <option value="critico">Só críticos</option><option value="alto">Críticos e altos</option><option value="">Todas</option>
+      </select></label>
+      <label>Cliente<select class="dash-select" data-draw="f-cli" data-source="clientes" aria-label="Cliente"></select></label>
+      <label>Cenário<select class="dash-select" data-draw="f-cen" data-source="cenarios" aria-label="Cenário"></select></label>
+      <label>Responsável<select class="dash-select" id="f-resp" aria-label="Responsável">
+        <option value="">Todos</option><option>Engenharia remota</option><option>Campo</option><option>Cliente</option><option>Plataforma</option>
+      </select></label>
+    </div>
+    <p class="et-hint" data-draw="casos-cont">—</p>
+    <div class="et-tw">
+      <table data-source="ocorrencias" data-row-key="id">
+        <thead><tr>
+          <th data-field="severidade_nome">Severidade</th><th data-field="cliente">Cliente</th><th data-field="placa">Placa</th><th data-field="modelo">Modelo</th>
+          <th data-field="cenario">Cenário</th><th data-field="detalhe">O que foi visto</th><th data-field="acao">Ação recomendada</th><th data-field="responsavel">Responsável</th>
+        </tr></thead>
+        <tbody data-draw="casos"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <section class="et-card" id="cliente" data-embeddable>
+    <h2>Visão do cliente</h2>
+    <div class="et-filters"><label>Cliente<select class="dash-select" data-draw="cli-sel" data-source="clientes" aria-label="Cliente da visão"></select></label></div>
+    <div class="et-mini">
+      <div>Ativos<b data-draw="cli-num" data-source="clientes" data-field="ativos">—</b></div>
+      <div>% saudável<b data-draw="cli-num" data-source="clientes" data-field="pct_saudavel">—</b></div>
+      <div>Equip. graves<b data-draw="cli-num" data-source="clientes" data-field="equip_graves">—</b></div>
+      <div>Visitas de campo<b data-draw="cli-num" data-source="clientes" data-field="acoes_campo">—</b></div>
+      <div>Ações remotas<b data-draw="cli-num" data-source="clientes" data-field="acoes_remotas">—</b></div>
+      <div>Dependem do cliente<b data-draw="cli-num" data-source="clientes" data-field="acoes_cliente">—</b></div>
+      <div>Prioridade<b data-draw="cli-num" data-source="clientes" data-field="prioridade">—</b></div>
+    </div>
+    <div class="et-two">
+      <div>
+        <h2>Pauta para a conversa com o cliente</h2>
+        <ul class="et-pauta" data-draw="cli-pauta" data-source="clientes" data-field="pauta_cliente"></ul>
+      </div>
+      <div>
+        <h2>Cenários deste cliente</h2>
+        <div class="et-legend"><span><i style="background:var(--color-bad)"></i>Crítico</span><span><i style="background:var(--color-warn)"></i>Alto</span><span><i style="background:var(--cds-chart-muted)"></i>Médio</span></div>
+        <div class="et-bars" data-draw="cli-cen" data-source="cen_cliente" role="img" aria-label="Ocorrências por cenário do cliente selecionado"></div>
+      </div>
+    </div>
+  </section>
+
+  <details id="metodo">
+    <summary>Como as regras e a prioridade funcionam</summary>
+    <ul>
+      <li><b>Ativo sem posição</b>: veículo ativo sem pacote há 2 h (médio), 6 h (alto) ou 24 h (crítico). A causa provável sai do último pacote: sem alimentação externa, GSM fraco, bateria interna baixa ou sem causa aparente.</li>
+      <li><b>Teleport</b>: saltos que exigiriam mais de 250 km/h entre dois pontos. 3 ou mais é alto; 10 ou mais, crítico.</li>
+      <li><b>Buffer sobrescrevendo a posição atual</b>: o último pacote recebido é mais velho que outro já recebido, então a plataforma exibe posição antiga como atual. É sempre crítico.</li>
+      <li><b>Buffer atrasado / fora de ordem</b>: 25% ou mais dos pontos chegam com mais de 30 min de atraso, ou 3 ou mais chegam fora de ordem.</li>
+      <li><b>Perda de sinal recorrente</b>: lacunas acima de 15 min com ignição ligada.</li>
+      <li><b>Excesso de velocidade falso</b>: velocidade acima do limite físico do tipo de veículo (caminhão 140, carro 200, moto 180, empilhadeira 40 km/h). <b>Velocidade incoerente</b>: velocidade reportada bem acima do deslocamento real, ou velocidade com veículo parado e ignição desligada.</li>
+      <li><b>Sensores</b>: sem nenhum valor, com códigos de falha (-127, 85, 4095…) ou fora de faixa, valor congelado ou 2 h ou mais seguidas sem valor.</li>
+      <li><b>Energia, GPS e GSM, ignição e odômetro</b>: cortes de alimentação, tensão fora da faixa de 12/24 V, bateria interna abaixo de 3,6 V, satélites e HDOP ruins, posição parada com odômetro andando, GSM fraco, movimento com ignição desligada, ignição sempre ligada, odômetro que regride ou salta.</li>
+      <li><b>Índice de prioridade</b> = (50% impacto + 30% gravidade + 20% volume) × peso do nível (estratégico 1,0 · padrão 0,7 · básico 0,5). Impacto é a % da frota ativa com caso crítico ou alto; gravidade é a penalidade média por equipamento (crítico 40, alto 15, médio 5); volume cresce com o número de equipamentos graves (100 = 100 ou mais). P1 a partir de 25, P2 a partir de 12.</li>
+      <li>Todos os limites ficam no config.yaml do motor de análise e podem ser ajustados pela engenharia.</li>
+    </ul>
+  </details>
+</div>
+
+<script>
+window.eagle = window.eagle || {sev: 'critico', cen: '', resp: '', cliente: ''};
+const L = d3.formatLocale({decimal: ',', thousands: '.', grouping: [3], currency: ['R$ ', '']});
+window.eagleFmt = {int: L.format(',d'), dec: L.format(',.1f')};
+window.eagleSev = {critico: 'var(--color-bad)', alto: 'var(--color-warn)', medio: 'var(--cds-chart-muted)', baixo: 'var(--cds-chart-muted)'};
+window.eagleRedraw = () => ['ranking', 'f-cli', 'f-cen', 'casos', 'casos-cont', 'cli-sel', 'cli-num', 'cli-pauta', 'cli-cen'].forEach((n) => dash.draw(n));
+document.querySelectorAll('#f-sev').forEach((s) => s.addEventListener('change', () => { eagle.sev = s.value; eagleRedraw(); }));
+document.querySelectorAll('#f-resp').forEach((s) => s.addEventListener('change', () => { eagle.resp = s.value; eagleRedraw(); }));
+dash.onData(() => {
+  document.querySelectorAll('.dash-skeleton').forEach((el) => {
+    if (dash.data('resumo').status !== 'loading') el.classList.remove('dash-skeleton');
+  });
+});
+</script>
+
+<script>
+dash.calc('cen_cliente', {
+  title: 'Ocorrências por cliente e cenário',
+  description: 'Contagem de ocorrências por severidade para cada par cliente × cenário.',
+  inputs: ['ocorrencias'],
+  fn: (ocorrencias) => {
+    const m = new Map();
+    for (const o of ocorrencias) {
+      const k = o.cliente_id + '|' + o.cenario;
+      if (!m.has(k)) m.set(k, {cliente_id: o.cliente_id, cenario: o.cenario, ocorrencias: 0, criticos: 0, altos: 0, medios: 0});
+      const r = m.get(k);
+      r.ocorrencias += 1;
+      if (o.severidade === 'critico') r.criticos += 1;
+      else if (o.severidade === 'alto') r.altos += 1;
+      else r.medios += 1;
+    }
+    return [...m.values()].sort((a, b) => b.criticos - a.criticos || b.altos - a.altos || b.ocorrencias - a.ocorrencias);
+  },
+});
+
+const one = (id, field, fmt) => (el) => {
+  const d = dash.data(id);
+  el.textContent = d.status === 'ok' && d.data[0] ? fmt(d.data[0][field]) : '—';
+};
+const F = () => window.eagleFmt;
+dash.draw('janela', one('resumo', 'janela_horas', (v) => v));
+dash.draw('gerado', one('resumo', 'gerado_em', (v) => new Date(v).toLocaleString('pt-BR', {timeZone: 'America/Sao_Paulo', dateStyle: 'short', timeStyle: 'short'})));
+dash.draw('t-pct', one('resumo', 'pct_saudavel', (v) => F().dec(v)));
+dash.draw('t-ativos', one('resumo', 'ativos', (v) => F().int(v)));
+dash.draw('t-p1', one('resumo', 'clientes_p1', (v) => F().int(v)));
+dash.draw('t-top', one('clientes', 'cliente', (v) => v));
+dash.draw('k-ativos', one('resumo', 'ativos', (v) => F().int(v)));
+dash.draw('k-pct', one('resumo', 'pct_saudavel', (v) => F().dec(v) + '%'));
+dash.draw('k-crit', one('resumo', 'equip_criticos', (v) => F().int(v)));
+dash.draw('k-alto', one('resumo', 'equip_altos', (v) => F().int(v)));
+dash.draw('k-p1', one('resumo', 'clientes_p1', (v) => F().int(v)));
+</script>
+
+<script>
+const F = () => window.eagleFmt;
+const faixaCor = {P1: 'var(--color-bad)', P2: 'var(--color-warn)', P3: 'var(--color-ok)'};
+const nivelNome = {estrategico: 'Estratégico', padrao: 'Padrão', basico: 'Básico'};
+
+function erroLinha(tbody, cols, d) {
+  const tr = document.createElement('tr');
+  const td = document.createElement('td');
+  td.colSpan = cols;
+  td.className = d.status === 'error' ? 'et-err' : '';
+  td.textContent = d.status === 'error' ? 'Não foi possível carregar estes dados.' : '—';
+  tr.append(td);
+  tbody.replaceChildren(tr);
+}
+function cell(tr, text, cls) {
+  const td = document.createElement('td');
+  if (cls) td.className = cls;
+  td.textContent = text;
+  tr.append(td);
+  return td;
+}
+function pill(td, text, color) {
+  td.textContent = '';
+  const s = document.createElement('span');
+  s.className = 'et-pill';
+  s.style.color = color;
+  s.textContent = text;
+  td.append(s);
+}
+
+dash.draw('ranking', (tbody) => {
+  const d = dash.data('clientes');
+  if (d.status !== 'ok') return erroLinha(tbody, 10, d);
+  const max = d3.max(d.data, (r) => +r.prioridade) || 1;
+  tbody.replaceChildren(...d.data.map((r) => {
+    const tr = document.createElement('tr');
+    tr.dataset.key = r.cliente_id;
+    if (r.cliente_id === eagle.cliente) tr.className = 'sel';
+    cell(tr, r.rank, 'n');
+    pill(cell(tr, ''), r.faixa, faixaCor[r.faixa]);
+    cell(tr, r.cliente);
+    cell(tr, nivelNome[r.nivel] || r.nivel);
+    cell(tr, F().int(r.ativos), 'n');
+    cell(tr, F().dec(r.pct_saudavel), 'n');
+    cell(tr, F().int(r.equip_graves), 'n');
+    cell(tr, F().int(r.criticos), 'n');
+    cell(tr, r.principal_cenario || '—');
+    const td = cell(tr, '');
+    const w = document.createElement('div'); w.className = 'et-pbar';
+    const i = document.createElement('i'); i.style.width = Math.max(2, 70 * r.prioridade / max) + 'px';
+    const t = document.createElement('span'); t.textContent = F().dec(r.prioridade);
+    w.append(i, t); td.append(w);
+    tr.addEventListener('click', () => {
+      eagle.cliente = eagle.cliente === r.cliente_id ? '' : r.cliente_id;
+      eagleRedraw();
+      if (eagle.cliente) document.getElementById('casos')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+    });
+    return tr;
+  }));
+});
+
+dash.draw('f-cli', (sel) => {
+  const d = dash.data('clientes');
+  const rows = d.status === 'ok' ? [...d.data].sort((a, b) => a.cliente.localeCompare(b.cliente)) : [];
+  sel.replaceChildren(new Option('Todos', ''), ...rows.map((r) => new Option(r.cliente, r.cliente_id)));
+  sel.value = eagle.cliente;
+  sel.onchange = () => { eagle.cliente = sel.value; eagleRedraw(); };
+});
+dash.draw('f-cen', (sel) => {
+  const d = dash.data('cenarios');
+  const rows = d.status === 'ok' ? [...d.data].sort((a, b) => a.cenario.localeCompare(b.cenario)) : [];
+  sel.replaceChildren(new Option('Todos', ''), ...rows.map((r) => new Option(r.cenario)));
+  sel.value = eagle.cen;
+  sel.onchange = () => { eagle.cen = sel.value; eagleRedraw(); };
+});
+
+window.eagleCasos = () => {
+  const d = dash.data('ocorrencias');
+  if (d.status !== 'ok') return null;
+  const lim = eagle.sev === 'critico' ? 0 : eagle.sev === 'alto' ? 1 : 9;
+  return d.data.filter((o) => +o.sev_ordem <= lim
+    && (!eagle.cliente || o.cliente_id === eagle.cliente)
+    && (!eagle.cen || o.cenario === eagle.cen)
+    && (!eagle.resp || o.responsavel === eagle.resp));
+};
+const MAX_LINHAS = 300;
+dash.draw('casos-cont', (el) => {
+  const rows = eagleCasos();
+  if (!rows) { el.textContent = '—'; return; }
+  el.textContent = rows.length > MAX_LINHAS
+    ? `${F().int(rows.length)} ocorrências com estes filtros; mostrando as ${MAX_LINHAS} primeiras (mais graves primeiro).`
+    : `${F().int(rows.length)} ocorrências com estes filtros.`;
+});
+dash.draw('casos', (tbody) => {
+  const d = dash.data('ocorrencias');
+  if (d.status !== 'ok') return erroLinha(tbody, 8, d);
+  const rows = eagleCasos().slice(0, MAX_LINHAS);
+  if (!rows.length) {
+    const tr = document.createElement('tr'); cell(tr, 'Nenhum caso com estes filtros.').colSpan = 8;
+    return tbody.replaceChildren(tr);
+  }
+  tbody.replaceChildren(...rows.map((o) => {
+    const tr = document.createElement('tr');
+    tr.dataset.key = o.id;
+    pill(cell(tr, ''), o.severidade_nome, eagleSev[o.severidade]);
+    cell(tr, o.cliente); cell(tr, o.placa); cell(tr, o.modelo); cell(tr, o.cenario);
+    cell(tr, o.detalhe); cell(tr, o.acao); cell(tr, o.responsavel);
+    return tr;
+  }));
+});
+</script>
+
+<script>
+const F = () => window.eagleFmt;
+function barras(el, rows, segs, total) {
+  const tip = document.createElement('div');
+  tip.className = 'et-tip'; tip.hidden = true;
+  const max = d3.max(rows, total) || 1;
+  const linhas = rows.map((r) => {
+    const row = document.createElement('div'); row.className = 'et-brow';
+    const lab = document.createElement('div'); lab.textContent = r._label;
+    const track = document.createElement('div'); track.className = 'et-btrack';
+    for (const s of segs) {
+      const v = +r[s.k] || 0;
+      if (!v) continue;
+      const sp = document.createElement('span');
+      sp.style.width = (100 * v / max) + '%';
+      sp.style.background = s.c;
+      sp.addEventListener('pointerenter', () => { tip.textContent = `${r._label} · ${s.n}: ${F().int(v)}`; tip.hidden = false; });
+      sp.addEventListener('pointermove', (e) => {
+        const b = el.getBoundingClientRect();
+        const x = Math.min(e.clientX - b.left + 12, b.width - 200);
+        tip.style.left = Math.max(0, x) + 'px'; tip.style.top = (e.clientY - b.top + 12) + 'px';
+      });
+      sp.addEventListener('pointerleave', () => { tip.hidden = true; });
+      track.append(sp);
+    }
+    const tot = document.createElement('div'); tot.textContent = F().int(total(r));
+    row.append(lab, track, tot);
+    return row;
+  });
+  el.replaceChildren(...linhas, tip);
+}
+function falha(el, d) {
+  const p = document.createElement('p');
+  p.className = d.status === 'error' ? 'et-err' : 'et-hint';
+  p.textContent = d.status === 'error' ? 'Não foi possível carregar este gráfico.' : '—';
+  el.replaceChildren(p);
+}
+const SEGS = [{k: 'criticos', n: 'Crítico', c: 'var(--color-bad)'}, {k: 'altos', n: 'Alto', c: 'var(--color-warn)'}, {k: 'medios', n: 'Médio', c: 'var(--cds-chart-muted)'}];
+
+dash.draw('cenarios', (el) => {
+  const d = dash.data('cenarios');
+  if (d.status !== 'ok') return falha(el, d);
+  barras(el, d.data.map((r) => ({...r, _label: r.cenario})), SEGS, (r) => +r.ocorrencias);
+});
+dash.draw('responsaveis', (el) => {
+  const d = dash.data('responsaveis');
+  if (d.status !== 'ok') return falha(el, d);
+  barras(el, d.data.map((r) => ({...r, demais: r.ocorrencias - r.criticos, _label: r.responsavel})),
+    [{k: 'criticos', n: 'Críticas', c: 'var(--color-bad)'}, {k: 'demais', n: 'Demais', c: 'var(--cds-chart-muted)'}], (r) => +r.ocorrencias);
+});
+
+window.eagleCli = () => {
+  const d = dash.data('clientes');
+  if (d.status !== 'ok' || !d.data.length) return null;
+  return d.data.find((r) => r.cliente_id === eagle.cliente) || d.data[0];
+};
+dash.draw('cli-sel', (sel) => {
+  const d = dash.data('clientes');
+  const rows = d.status === 'ok' ? d.data : [];
+  sel.replaceChildren(...rows.map((r) => new Option(`${r.rank}. ${r.cliente} (${r.faixa})`, r.cliente_id)));
+  const c = eagleCli(); if (c) sel.value = c.cliente_id;
+  sel.onchange = () => { eagle.cliente = sel.value; eagleRedraw(); };
+});
+dash.draw('cli-num', (el) => {
+  const c = eagleCli();
+  if (!c) { el.textContent = '—'; return; }
+  const f = el.dataset.field;
+  el.dataset.where = 'cliente_id=' + encodeURIComponent(c.cliente_id);
+  el.textContent = ['pct_saudavel', 'prioridade'].includes(f) ? F().dec(c[f]) : F().int(c[f]);
+});
+dash.draw('cli-pauta', (ul) => {
+  const c = eagleCli();
+  if (!c) { ul.replaceChildren(); return; }
+  ul.dataset.where = 'cliente_id=' + encodeURIComponent(c.cliente_id);
+  const itens = (c.pauta_cliente || '').split(' | ').filter(Boolean);
+  ul.replaceChildren(...(itens.length ? itens : ['Nenhum ponto que dependa do cliente neste período.']).map((t) => {
+    const li = document.createElement('li'); li.textContent = t; return li;
+  }));
+});
+dash.draw('cli-cen', (el) => {
+  const d = dash.data('cen_cliente');
+  const c = eagleCli();
+  if (d.status !== 'ok' || !c) return falha(el, d);
+  const rows = d.data.filter((r) => r.cliente_id === c.cliente_id);
+  if (!rows.length) { const p = document.createElement('p'); p.className = 'et-hint'; p.textContent = 'Nenhuma ocorrência para este cliente.'; return el.replaceChildren(p); }
+  barras(el, rows.map((r) => ({...r, _label: r.cenario})), SEGS, (r) => +r.ocorrencias);
+});
+</script>
