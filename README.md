@@ -17,11 +17,61 @@ python -m pytest -q                                # testes das regras
 Chaves e tokens ficam só em variáveis de ambiente (modelo em `.env.example`).
 `frota.csv` com dados reais e a pasta `output/` não vão para o git.
 
+## Colocar online (robô + base de 7 dias)
+
+```
+API finder ──(coletor.py, a cada 15–30 min)──▶ Supabase: iot_posicoes (7 dias)
+                                               │
+                        coletor.py analisar ◀──┘ ──▶ iot_analises / iot_resultados
+                                                       │
+                                  painel (conector Supabase) ◀── views vw_painel_*
+pg_cron, todo dia 03:00 + fim de cada análise: apaga o que tem mais de 7 dias
+```
+
+1. **Base:** no Supabase, abra o SQL Editor e rode `supabase/001_base_temporaria.sql`
+   (pode rodar de novo; cria tabelas, views do painel e a limpeza automática).
+2. **Frota:** com `DATABASE_URL` no ambiente, `python coletor.py frota frota.csv`
+   (mesmo formato do `frota_exemplo.csv`; rode de novo sempre que a frota mudar).
+3. **Robô**, uma das duas opções:
+   - **GitHub Actions** (sem servidor): cadastre os secrets `DATABASE_URL` e `FINDER_API_KEY`
+     em Settings › Secrets and variables › Actions. O workflow `.github/workflows/coletor.yml`
+     roda a cada 30 min e também pelo botão *Run workflow*. Atenção ao limite de minutos
+     do plano do GitHub em repositório privado.
+   - **Servidor próprio**: `deploy/eagle-coletor.service` (systemd) roda
+     `python coletor.py servico --intervalo 15` sem parar.
+4. **Conferir:** `select * from vw_robo_status;` mostra a última coleta, análise e erros.
+
+Comandos do robô:
+
+```bash
+python coletor.py frota frota.csv   # cadastro da frota
+python coletor.py coletar           # só busca posições novas
+python coletor.py analisar          # só roda as regras sobre a base
+python coletor.py tudo              # coletar + analisar + limpar
+python run.py --fonte base          # análise da base gerando os arquivos em output/
+```
+
+Na primeira coleta de cada placa o robô busca a janela inteira de análise (24 h);
+depois, só o que chegou desde o último registro gravado (com 2 h de folga para
+pontos atrasados). Repetir uma coleta não duplica nada.
+
+O que fica na base: posições de 7 dias; resumo de cada análise por 7 dias
+(alimenta `vw_painel_historico`); o detalhe completo só das 3 últimas análises.
+
+Views para o painel: `vw_painel_resumo`, `vw_painel_clientes`, `vw_painel_ocorrencias`,
+`vw_painel_cenarios`, `vw_painel_responsaveis`, `vw_painel_equipamentos`,
+`vw_painel_historico` e `vw_robo_status`.
+
 ## Estrutura
 
 ```
 config.yaml          limites das regras e configuração das fontes
 run.py               executa a análise e grava output/
+coletor.py           robô: coleta a API, grava na base, analisa e limpa
+analyzer/db.py       acesso à base temporária (Supabase/Postgres)
+supabase/            esquema da base, views do painel e limpeza de 7 dias
+.github/workflows/   agendamento do robô no GitHub Actions
+deploy/              serviço systemd para rodar o robô num servidor
 analyzer/models.py   entidades (cliente, veículo, equipamento, posição, ocorrência)
 analyzer/sources.py  fontes: API finder, API Eagle genérica, simulador
 analyzer/rules.py    regras de diagnóstico

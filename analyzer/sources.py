@@ -12,6 +12,8 @@ import csv
 import math
 import os
 import random
+import threading
+import time
 import zlib
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -109,17 +111,18 @@ class FinderSource:
     O cadastro (placa, cliente, tipo...) vem de um CSV até existir um endpoint de frota.
     """
 
-    def __init__(self, cfg: dict, base: Path):
+    def __init__(self, cfg: dict, base: Path | None):
         import requests
         self.cfg = cfg["finder"]
         self.chave = os.environ.get(self.cfg["chave_env"], "")
         if not self.chave:
             raise SystemExit(f"Defina a variável de ambiente {self.cfg['chave_env']} com a chave da API.")
-        self.s = requests.Session()
+        self._local = threading.local()   # uma sessão HTTP por thread (o coletor busca em paralelo)
         self.fuso = ZoneInfo(self.cfg.get("fuso", "America/Sao_Paulo"))
         self._clientes: dict[str, Cliente] = {}
         self._veiculos: list[Veiculo] = []
-        self._ler_frota(base / self.cfg["frota_csv"])
+        if base is not None:
+            self._ler_frota(base / self.cfg["frota_csv"])
 
     def _ler_frota(self, caminho: Path):
         with open(caminho, encoding="utf-8-sig") as f:
@@ -141,8 +144,23 @@ class FinderSource:
         return iter(self._veiculos)
 
     def _pedir(self, placa: str, dia: str) -> list[dict]:
-        r = self.s.post(self.cfg["url"], timeout=self.cfg["timeout_s"],
-                        json={"chave": self.chave, "data": dia, "placa": placa, "lista_unica": False})
+        import requests
+        s = getattr(self._local, "s", None)
+        if s is None:
+            s = self._local.s = requests.Session()
+        for tentativa in range(4):
+            try:
+                r = s.post(os.environ.get("FINDER_URL") or self.cfg["url"], timeout=self.cfg["timeout_s"],
+                           json={"chave": self.chave, "data": dia, "placa": placa, "lista_unica": False})
+            except requests.ConnectionError:
+                if tentativa == 3:
+                    raise
+                time.sleep(2 ** tentativa)
+                continue
+            if r.status_code in (429, 500, 502, 503, 504) and tentativa < 3:
+                time.sleep(2 ** tentativa)
+                continue
+            break
         if r.status_code == 404:
             return []
         r.raise_for_status()
@@ -166,31 +184,44 @@ class FinderSource:
         d = datetime.fromisoformat(str(x).replace("Z", "+00:00").replace(" ", "T"))
         return d if d.tzinfo else d.replace(tzinfo=self.fuso)
 
-    def posicoes(self, v: Veiculo, inicio: datetime, fim: datetime) -> list[Posicao]:
-        dias, d = [], inicio.astimezone(self.fuso).date()
+    def buscar(self, placa: str, dia: str) -> list[dict]:
+        """Registros crus da API para uma placa num dia (AAAA-MM-DD, no fuso da API)."""
+        return self._pedir(placa, dia)
+
+    def normalizar(self, p: dict, v: Veiculo) -> Posicao | None:
+        """Converte um registro cru da API numa Posicao; None se não tiver data GPS."""
+        g = lambda k, dflt=None: self._campo(p, k, dflt)
+        gps = self._data(g("gps_time"))
+        if gps is None or g("lat") is None or g("lon") is None:
+            return None
+        srv = self._data(g("server_time")) or gps
+        ign = g("ignition", False)
+        return Posicao(
+            gps_time=gps, server_time=srv, lat=float(g("lat")), lon=float(g("lon")),
+            speed=float(g("speed", 0) or 0),
+            ignition=str(ign).strip().lower() in ("1", "true", "sim", "ligada", "on"),
+            satellites=int(float(g("satellites", 12) or 0)), hdop=float(g("hdop", 1) or 1),
+            gsm_signal=int(float(g("gsm_signal", 5) or 0)),
+            ext_voltage=float(g("ext_voltage", 27.6 if v.equipamento.sistema_tensao == 24 else 13.8) or 0),  # sem o campo, assume nominal
+            battery_voltage=float(g("battery_voltage", 4.1) or 0),
+            odometer=None if g("odometer") is None else float(g("odometer")),
+            sensors={s.nome: p.get(s.nome) for s in v.equipamento.sensores},
+        )
+
+    def dias(self, inicio: datetime, fim: datetime) -> list[str]:
+        out, d = [], inicio.astimezone(self.fuso).date()
         while d <= fim.astimezone(self.fuso).date():
-            dias.append(d.isoformat())
+            out.append(d.isoformat())
             d += timedelta(days=1)
+        return out
+
+    def posicoes(self, v: Veiculo, inicio: datetime, fim: datetime) -> list[Posicao]:
         out = []
-        for dia in dias:
+        for dia in self.dias(inicio, fim):
             for p in self._pedir(v.placa, dia):
-                g = lambda k, dflt=None: self._campo(p, k, dflt)
-                gps = self._data(g("gps_time"))
-                if gps is None or not (inicio <= gps <= fim):
-                    continue
-                srv = self._data(g("server_time")) or gps
-                ign = g("ignition", False)
-                out.append(Posicao(
-                    gps_time=gps, server_time=srv, lat=float(g("lat")), lon=float(g("lon")),
-                    speed=float(g("speed", 0) or 0),
-                    ignition=str(ign).strip().lower() in ("1", "true", "sim", "ligada", "on"),
-                    satellites=int(float(g("satellites", 12) or 0)), hdop=float(g("hdop", 1) or 1),
-                    gsm_signal=int(float(g("gsm_signal", 5) or 0)),
-                    ext_voltage=float(g("ext_voltage", 27.6 if v.equipamento.sistema_tensao == 24 else 13.8) or 0),  # sem o campo, assume nominal
-                    battery_voltage=float(g("battery_voltage", 4.1) or 0),
-                    odometer=None if g("odometer") is None else float(g("odometer")),
-                    sensors={s.nome: p.get(s.nome) for s in v.equipamento.sensores},
-                ))
+                pos = self.normalizar(p, v)
+                if pos is not None and inicio <= pos.gps_time <= fim:
+                    out.append(pos)
         return out
 
 

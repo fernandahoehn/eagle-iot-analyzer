@@ -2,7 +2,7 @@
 # Todos os limites ficam aqui para a engenharia ajustar sem mexer no código.
 
 fonte:
-  tipo: simulado            # simulado | api | finder
+  tipo: simulado            # simulado | api | finder | base
   janela_horas: 24          # período analisado (a partir de agora)
 
 api:
@@ -50,6 +50,11 @@ finder:
     ext_voltage: [tensao_externa, tensao, voltagem, ext_voltage]
     battery_voltage: [tensao_bateria, bateria_interna, battery_voltage]
     odometer: [odometro, hodometro, odometer]
+
+coleta:                              # robô (coletor.py)
+  threads: 8                         # pedidos simultâneos à API finder
+  folga_horas: 2                     # volta esse tanto antes do último recebido, para pegar atrasados
+  guardar_bruto: false               # true guarda o registro original da API (ocupa bem mais espaço)
 
 simulado:
   semente: 42

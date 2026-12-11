@@ -6,6 +6,7 @@ Uso:
     python run.py --fonte simulado      # base fictícia para testar
     python run.py --fonte api           # API do sistema Eagle (EAGLE_API_TOKEN no ambiente)
     FINDER_API_KEY=... python run.py --fonte finder   # API finder, frota em frota.csv
+    python run.py --fonte base          # base temporária no Supabase (DATABASE_URL no ambiente)
     python run.py --saida output/
 """
 from __future__ import annotations
@@ -27,7 +28,7 @@ AQUI = Path(__file__).parent
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--config", default=AQUI / "config.yaml")
-    ap.add_argument("--fonte", choices=["simulado", "api", "finder"])
+    ap.add_argument("--fonte", choices=["simulado", "api", "finder", "base"])
     ap.add_argument("--saida", default=AQUI / "output")
     args = ap.parse_args()
 
@@ -38,8 +39,12 @@ def main():
     agora = datetime.now(timezone.utc).replace(microsecond=0)
     inicio = agora - timedelta(hours=cfg["fonte"]["janela_horas"])
     tipo = cfg["fonte"]["tipo"]
-    fonte = (SimulatedSource(cfg, agora) if tipo == "simulado"
-             else FinderSource(cfg, AQUI) if tipo == "finder" else ApiSource(cfg))
+    if tipo == "base":
+        from analyzer.db import DbSource, conectar
+        fonte = DbSource(conectar())
+    else:
+        fonte = (SimulatedSource(cfg, agora) if tipo == "simulado"
+                 else FinderSource(cfg, AQUI) if tipo == "finder" else ApiSource(cfg))
 
     t0 = time.time()
     clientes = fonte.clientes()

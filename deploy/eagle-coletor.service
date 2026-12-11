@@ -1,0 +1,21 @@
+# Alternativa ao GitHub Actions: deixar o robô rodando num servidor Linux da Eagle.
+#   sudo cp deploy/eagle-coletor.service /etc/systemd/system/
+#   sudo systemctl daemon-reload && sudo systemctl enable --now eagle-coletor
+#   journalctl -u eagle-coletor -f        # acompanhar
+# As variáveis ficam em /etc/eagle-coletor.env (chmod 600), com:
+#   DATABASE_URL=postgresql://...
+#   FINDER_API_KEY=...
+[Unit]
+Description=Eagle IOT Analyzer - coletor
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/eagle-iot-analyzer
+EnvironmentFile=/etc/eagle-coletor.env
+ExecStart=/opt/eagle-iot-analyzer/.venv/bin/python coletor.py servico --intervalo 15
+Restart=always
+RestartSec=60
+
+[Install]
+WantedBy=multi-user.target
